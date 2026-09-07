@@ -64,7 +64,7 @@ export class CardService {
       const sender = await this.cardModel.findByIdAndUpdate({_id: senderCard._id},  {availableBalance: senderBalance - balance.balance}, { new: true});
       const reciver = await this.cardModel.findByIdAndUpdate({_id: recieverCard._id},  {availableBalance: recieverBalance + balance.balance}, { new: true});
       console.log(reciver, sender)
-      if( !sender|| !reciver ) return { success: false, message: " Some Thing Going Wrpong"}
+      if (typeof sender === "undefined" || sender === null || typeof reciver === "undefined" || reciver === null) return { success: false, message: " Some Thing Going Wrpong"}
       const senderFund = await this.fundModel.create({cardid: senderCard._id, fund: balance.balance, type: "sending transaction"})
       const reciverFund = await this.fundModel.create({cardid: recieverCard._id, fund: balance.balance, type: "reciving transaction"})
       console.log(senderFund, reciverFund)
