@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import { errorResponse } from 'src/common/errors';
 import { CreateCardDto } from './dto/create-card.dto';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -9,6 +10,7 @@ import * as argon2 from 'argon2';
 
 @Injectable()
 export class CardService {
+  private readonly logger = new Logger(CardService.name);
   constructor( @InjectModel( Card.name ) 
   private cardModel: Model<CardDocument>,
   @InjectModel(User.name) 
@@ -39,7 +41,7 @@ export class CardService {
 
     }
     catch(err){
-      return { success: false, error: true, err}
+      return errorResponse(this.logger, err)
     }
   }
 
@@ -54,7 +56,7 @@ export class CardService {
       return { success: true, message: "Here IS Your Card", card: this.toPublicCard(card)}
     }
     catch(err){
-      return  { success: false, error: true, err}
+      return errorResponse(this.logger, err)
     }
   }
   async transacte(id: string, user, balance){
@@ -79,7 +81,7 @@ export class CardService {
       return { success: true, message: "The Transaction Made It Correctly", sender, reciver, senderFund, reciverFund}
     }
     catch(err){
-      return { success: false ,error: true, err}
+      return errorResponse(this.logger, err)
     }
   }
 

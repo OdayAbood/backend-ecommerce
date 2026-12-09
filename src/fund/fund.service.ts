@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import { errorResponse } from 'src/common/errors';
 import { CreateFundDto } from './dto/create-fund.dto';
 import { UpdateFundDto } from './dto/update-fund.dto';
 import { Fund, FundDocument } from 'src/schemas/fund.schema';
@@ -8,6 +9,7 @@ import { Model } from 'mongoose';
 
 @Injectable()
 export class FundService {
+  private readonly logger = new Logger(FundService.name);
   constructor( @InjectModel(Fund.name) private fundModel: Model<FundDocument>,
   @InjectModel(Card.name) private cardModel: Model<CardDocument>
 ){}
@@ -33,14 +35,14 @@ export class FundService {
           }
         }
         catch(err){
-          return { success: false, error: true, err}
+          return errorResponse(this.logger, err)
         }
       }
 
     
     }
     catch(err){
-      return { success: false, error: true, err}
+      return errorResponse(this.logger, err)
     }
   }
 
@@ -53,7 +55,7 @@ export class FundService {
     return { success: true, message: " Here IS All Your Funds", funds}
     }
     catch(err){
-      return { success: false, error: true, err}
+      return errorResponse(this.logger, err)
     }
     
   }
@@ -65,7 +67,7 @@ export class FundService {
       return { success: true, message: " The Fund Delet it Correctly", fund}
     }
      catch(err){
-      return { success: false, error: true, err}
+      return errorResponse(this.logger, err)
      }
   }
 }

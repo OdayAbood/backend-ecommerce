@@ -1,18 +1,16 @@
-import { Injectable, UseGuards } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import { errorResponse } from 'src/common/errors';
 import { Model, ObjectId } from 'mongoose';
 import { Product, ProductDocument } from 'src/schemas/productSchema';
 import { InjectModel } from '@nestjs/mongoose';
 import { CreateProduct } from './ProductDto/CreateProduct.Dto';
 import { UpdateProduct } from './ProductDto/Update.Product.Dto';
-import { Roles } from 'src/decoraters/roles.decorater';
-import { RolesGuard } from 'src/guards/checkOwner.guard';
 
 @Injectable()
 export class ProductService {
+  private readonly logger = new Logger(ProductService.name);
     constructor(@InjectModel(Product.name) private productModel: Model<ProductDocument>, ){}
 
-    @Roles("admin")
-    @UseGuards(RolesGuard)
     async addNewProduct( product: CreateProduct){
         console.log("CreateProduct Class",CreateProduct);
         const { name, price, amount} = product;
@@ -24,7 +22,7 @@ export class ProductService {
             return {success: true, message: "The Product Add it ", newProduct}
         }
         catch(err){
-            return { success: false, error: true, err}
+            return errorResponse(this.logger, err)
         }
     }
     async deleteProduct(id: string ){
@@ -36,7 +34,7 @@ export class ProductService {
             return {success: false, message: "The Product Is Not Exist" }
         }
         catch(err){
-            return { success: false, error: true, err}
+            return errorResponse(this.logger, err)
 
         }
     }
@@ -56,7 +54,7 @@ export class ProductService {
             return { success: false, message: "The Product Is Not Found"}
         }
         catch(err){
-             return { success: false, error: true, err}
+             return errorResponse(this.logger, err)
         }
     }
     async getAllProduct(){
@@ -68,7 +66,7 @@ export class ProductService {
             return { success: true, message: "All Product Are Here", products}
         }
         catch(err){
-            return { success: false, error: true, err}
+            return errorResponse(this.logger, err)
         }
     }
 }

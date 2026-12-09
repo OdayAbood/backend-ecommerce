@@ -1,4 +1,5 @@
-import { Injectable, Req } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import { errorResponse } from 'src/common/errors';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { UpdateOrderDto } from './dto/update-order.dto';
 import { InjectModel } from '@nestjs/mongoose';
@@ -9,6 +10,7 @@ import type { Request } from 'express';
 
 @Injectable()
 export class OrderService {
+  private readonly logger = new Logger(OrderService.name);
   constructor(@InjectModel(Order.name) private orderModel: Model<OrderDocument>,
   @InjectModel(Card.name) private cardModel: Model<CardDocument>
 ){}
@@ -48,7 +50,7 @@ export class OrderService {
       
     }
     catch(err){
-      return { success: false, error: true, err}
+      return errorResponse(this.logger, err)
     }
   
   }
@@ -64,7 +66,7 @@ export class OrderService {
       return { success: false, message: "There Is No Order Yet"}
     }
     catch(err){
-      return {success: false, error: true, err}
+      return errorResponse(this.logger, err)
     }
 
   }
