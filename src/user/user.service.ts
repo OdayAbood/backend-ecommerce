@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Model } from 'mongoose';
+import * as argon2 from 'argon2';
 import { User, UserDocumnet, UserSchema } from 'src/schemas/userSchema';
 import { InjectModel } from '@nestjs/mongoose';
 import { CreateUserDto, SignUserDto } from './UserDto/UserDto';
@@ -26,7 +27,9 @@ export class UserService {
                 return { success: false, message: "This Email Is Already In Use. GO And Signin "}
             }
 
-            const newUser: User = await this.userModel.create({ name, email, password})
+            // Never store the password itself: store an argon2 hash of it.
+            const hashedPassword = await argon2.hash(password);
+            const newUser: User = await this.userModel.create({ name, email, password: hashedPassword})
 
             return { success: true, message: "The User Created Correctly", user: newUser}
         }
@@ -46,12 +49,11 @@ export class UserService {
             const userExisit: User | null | any  = await this.userModel.findOne({email})
 
             if(!userExisit?.email){
-                return { success: false, messgae: "This User Is Not Exist. Go And SignUp(Create Account)"}
+                return { success: false, message: "This User Is Not Exist. Go And SignUp(Create Account)"}
             }
             
-            let match: boolean = false;
-
-            if(userExisit.password === password) match = true;
+            // argon2.verify(hash, plain) re-hashes the plain password and compares.
+            const match: boolean = await argon2.verify(userExisit.password, password);
 
             if(match){
                  const token = this.jwtFunction.createToken({ id: userExisit._id, name: userExisit.email })
