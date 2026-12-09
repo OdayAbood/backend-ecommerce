@@ -29,9 +29,10 @@ export class UserService {
 
             // Never store the password itself: store an argon2 hash of it.
             const hashedPassword = await argon2.hash(password);
-            const newUser: User = await this.userModel.create({ name, email, password: hashedPassword})
+            const newUser = await this.userModel.create({ name, email, password: hashedPassword})
 
-            return { success: true, message: "The User Created Correctly", user: newUser}
+            // Return only public fields. The password (even hashed) never leaves the server.
+            return { success: true, message: "The User Created Correctly", user: { id: newUser._id, name: newUser.name, email: newUser.email }}
         }
         catch(err){
             return {success: false, error: true, err}

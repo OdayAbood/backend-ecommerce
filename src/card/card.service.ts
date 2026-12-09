@@ -5,6 +5,7 @@ import { Model } from 'mongoose';
 import { Card, CardDocument } from 'src/schemas/card.schema';
 import { User, UserDocumnet } from 'src/schemas/userSchema';
 import { Fund, FundDocument } from 'src/schemas/fund.schema';
+import * as argon2 from 'argon2';
 
 @Injectable()
 export class CardService {
@@ -25,10 +26,16 @@ export class CardService {
     try {
       if(user.haveCard) return { success: false, message: "The User Is Already Have A Card"}
       const userid = user._id;
-      const newCard = {password, secretKey, pinCard, userid};
-      const card: Card = await this.cardModel.create(newCard);
-      const newUser = await this.userModel.findByIdAndUpdate({_id: userid}, {haveCard: true}, {new: true});
-      if(card) return { success: true, message: " Your Crad Created Successfuly", card, newUser}
+      // The three card secrets are stored as argon2 hashes, never as plain text.
+      const newCard = {
+        password: await argon2.hash(password),
+        secretKey: await argon2.hash(secretKey),
+        pinCard: await argon2.hash(pinCard),
+        userid
+      };
+      const card = await this.cardModel.create(newCard);
+      await this.userModel.findByIdAndUpdate(userid, {haveCard: true});
+      return { success: true, message: " Your Crad Created Successfuly", card: this.toPublicCard(card)}
 
     }
     catch(err){
@@ -44,7 +51,7 @@ export class CardService {
     try { 
       const card = await this.cardModel.findOne({userid: user._id});
       if(!card) return { success: false, message: " You Do Not Have A Card"}
-      return { success: true, message: "Here IS Your Card", card}
+      return { success: true, message: "Here IS Your Card", card: this.toPublicCard(card)}
     }
     catch(err){
       return  { success: false, error: true, err}
@@ -74,6 +81,11 @@ export class CardService {
     catch(err){
       return { success: false ,error: true, err}
     }
+  }
+
+  // Only these fields may leave the server. Secrets (password, secretKey, pinCard) never do.
+  private toPublicCard(card: any) {
+    return { id: card._id, availableBalance: card.availableBalance }
   }
 
 }
