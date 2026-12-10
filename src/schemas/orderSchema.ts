@@ -1,9 +1,16 @@
 import { Schema, SchemaFactory, Prop } from "@nestjs/mongoose";
 import mongoose, { HydratedDocument } from "mongoose";
 import { User } from "./userSchema";
-import { Product } from "./productSchema"; 
 
 export type OrderDocument = HydratedDocument<Order>
+
+// One line of an order: the name and the price are copied from the product at the time of the purchase.
+export interface OrderLine {
+    productId: string
+    name: string
+    price: number
+    quantity: number
+}
 
 @Schema({timestamps: true})
 
@@ -15,7 +22,7 @@ export class Order{
     userName: string
 
     @Prop({required: true})
-    products: Product[]
+    products: OrderLine[]
 
     @Prop({required: true})
     totalPrice: number
