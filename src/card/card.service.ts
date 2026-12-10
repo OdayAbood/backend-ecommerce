@@ -1,8 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { errorResponse } from 'src/common/errors';
 import { CreateCardDto } from './dto/create-card.dto';
+import { TransferDto } from './dto/transfer.dto';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { Card, CardDocument } from 'src/schemas/card.schema';
 import { User, UserDocumnet } from 'src/schemas/userSchema';
 import { Fund, FundDocument } from 'src/schemas/fund.schema';
@@ -58,22 +59,54 @@ export class CardService {
       return errorResponse(this.logger, err)
     }
   }
-  async transacte(id: string, user, balance){
-    if(balance <= 0) return { success: false, message: "The Amount Should Be Postive"}
+  async transacte(receiverCardId: string, user, dto: TransferDto){
+    const amount = dto?.balance;
+    if(typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0){
+      return { success: false, message: "The Amount Should Be A Positive Number"}
+    }
+    if(!Types.ObjectId.isValid(receiverCardId)){
+      return { success: false, message: "Invalid Receiver Card Id"}
+    }
     try{
       const senderCard = await this.cardModel.findOne({userid: user._id});
-      const recieverCard = await this.cardModel.findById({_id: id});
-      if(!senderCard || !recieverCard) return { success: false, message: " Check The Id Of the Reciver Or The Sender"}
-      const senderBalance = senderCard.availableBalance;
-      const recieverBalance = recieverCard.availableBalance
-      if(senderBalance < balance.balance) return { success: false, message: " You Do Not Have This Balance"}
-      const sender = await this.cardModel.findByIdAndUpdate({_id: senderCard._id},  {availableBalance: senderBalance - balance.balance}, { new: true});
-      const reciver = await this.cardModel.findByIdAndUpdate({_id: recieverCard._id},  {availableBalance: recieverBalance + balance.balance}, { new: true});
-      if (typeof sender === "undefined" || sender === null || typeof reciver === "undefined" || reciver === null) return { success: false, message: " Some Thing Going Wrpong"}
-      const senderFund = await this.fundModel.create({cardid: senderCard._id, fund: balance.balance, type: "sending transaction"})
-      const reciverFund = await this.fundModel.create({cardid: recieverCard._id, fund: balance.balance, type: "reciving transaction"})
-      if(!senderFund || ! reciverFund) return { success: false, message: "The Transaction Have Being Failed"}
-      return { success: true, message: "The Transaction Made It Correctly", sender, reciver, senderFund, reciverFund}
+      if(!senderCard) return { success: false, message: "You Do Not Have A Card"}
+      if(String(senderCard._id) === receiverCardId){
+        return { success: false, message: "You Cannot Transfer Money To Your Own Card"}
+      }
+      const receiverCard = await this.cardModel.findById(receiverCardId);
+      if(!receiverCard) return { success: false, message: "The Receiver Card Does Not Exist"}
+
+      // 1) Debit the sender ONLY IF the balance is enough. The check and the
+      //    update happen in one atomic database operation, so two requests at
+      //    the same time can not spend the same money twice.
+      const sender = await this.cardModel.findOneAndUpdate(
+        { _id: senderCard._id, availableBalance: { $gte: amount } },
+        { $inc: { availableBalance: -amount } },
+        { new: true },
+      );
+      if(!sender) return { success: false, message: "You Do Not Have This Balance"}
+
+      // 2) Credit the receiver.
+      const receiver = await this.cardModel.findOneAndUpdate(
+        { _id: receiverCard._id },
+        { $inc: { availableBalance: amount } },
+        { new: true },
+      );
+      if(!receiver){
+        // The credit failed: give the money back to the sender.
+        await this.cardModel.findOneAndUpdate(
+          { _id: senderCard._id },
+          { $inc: { availableBalance: amount } },
+        );
+        return { success: false, message: "The Transaction Have Being Failed"}
+      }
+
+      // 3) Keep a record for both cards.
+      await this.fundModel.create({cardid: senderCard._id, fund: amount, type: "sending transaction", status: "Completed"})
+      await this.fundModel.create({cardid: receiverCard._id, fund: amount, type: "reciving transaction", status: "Completed"})
+
+      // Only the sender's own new balance is returned (never the other card).
+      return { success: true, message: "The Transaction Made It Correctly", balance: sender.availableBalance}
     }
     catch(err){
       return errorResponse(this.logger, err)
