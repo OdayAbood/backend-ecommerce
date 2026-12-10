@@ -47,8 +47,7 @@ describe('FundService - ownership and top ups', () => {
   });
 
   describe('remove', () => {
-    // The cast lets this test compile before the fix adds the "user" parameter.
-    const remove = (id: string, who: unknown) => (service as any).remove(id, who);
+    const remove = (id: string, who: unknown) => service.remove(id, who);
 
     it('only deletes a fund that belongs to the card of the logged in user', async () => {
       fundModel.findOneAndUpdate.mockResolvedValue({ _id: fundId, deleted: true });
