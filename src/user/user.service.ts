@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import { errorResponse } from 'src/common/errors';
 import { Model } from 'mongoose';
 import * as argon2 from 'argon2';
 import { User, UserDocumnet, UserSchema } from 'src/schemas/userSchema';
@@ -8,6 +9,7 @@ import { JwtFunction } from 'src/JWT/jwt.function';
 
 @Injectable()
 export class UserService {
+  private readonly logger = new Logger(UserService.name);
     constructor(@InjectModel(User.name) private userModel: Model<UserDocumnet>,
     private jwtFunction: JwtFunction
 ){}
@@ -29,12 +31,13 @@ export class UserService {
 
             // Never store the password itself: store an argon2 hash of it.
             const hashedPassword = await argon2.hash(password);
-            const newUser: User = await this.userModel.create({ name, email, password: hashedPassword})
+            const newUser = await this.userModel.create({ name, email, password: hashedPassword})
 
-            return { success: true, message: "The User Created Correctly", user: newUser}
+            // Return only public fields. The password (even hashed) never leaves the server.
+            return { success: true, message: "The User Created Correctly", user: { id: newUser._id, name: newUser.name, email: newUser.email }}
         }
         catch(err){
-            return {success: false, error: true, err}
+            return errorResponse(this.logger, err)
         }
     }
 
@@ -64,7 +67,7 @@ export class UserService {
             }
         }
         catch(err){
-            return {success: false, error: true, err, message: "We Have some rror here"}
+            return errorResponse(this.logger, err)
         }
     }
 }

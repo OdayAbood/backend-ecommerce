@@ -12,7 +12,6 @@ export class JwtFunction {
         try {
             const data = this.jwtService.verify(token);
 
-            console.log("The data from the check aut mware", data);
 
             const { id, name } = data;
 
@@ -30,7 +29,6 @@ export class JwtFunction {
     createToken(data: { id: String | any; name: String }) {
         const token = this.jwtService.sign({ ...data });
 
-        console.log(token);
 
         return token;
     }

@@ -14,7 +14,6 @@ export class OrderController {
   create(@Body() createOrderDto: CreateOrderDto, @Req() req: Request) {
 
     const user = req["user"]
-    console.log(user)
     
     return this.orderService.create(createOrderDto, user);
   }

@@ -26,7 +26,6 @@ export class ProductController {
     }
     @Patch("update-product/:id")
     updateProduct(@Param('id') id: string, @Body() product: UpdateProduct){
-        console.log(id)
         return this.productService.updateProduct(id, product)
     }
     @Get("all-products")

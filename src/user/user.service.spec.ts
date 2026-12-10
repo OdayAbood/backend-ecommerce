@@ -61,6 +61,24 @@ describe('UserService - password storage', () => {
     });
   });
 
+  describe('sign up response', () => {
+    it('does not return the password (or its hash) to the client', async () => {
+      userModel.findOne.mockResolvedValue(null);
+      userModel.create.mockResolvedValue({
+        _id: 'u1',
+        name: 'Test User',
+        email: 'test@example.com',
+        password: 'stored-hash-value',
+      });
+
+      const result = await service.signUpUser(newUser);
+
+      expect(result.success).toBe(true);
+      expect(result).not.toHaveProperty('user.password');
+      expect(JSON.stringify(result)).not.toContain('stored-hash-value');
+    });
+  });
+
   describe('sign in', () => {
     const credentials = { email: 'test@example.com', password: plainPassword };
 
