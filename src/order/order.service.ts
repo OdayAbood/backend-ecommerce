@@ -15,14 +15,12 @@ export class OrderService {
   @InjectModel(Card.name) private cardModel: Model<CardDocument>
 ){}
   async create(createOrderDto: CreateOrderDto, user) {
-    console.log(user)
     if(!user.haveCard) return {success: false, message: "You Do Not Have A Card To Buy Product/s"}
     if(!createOrderDto){
       return {success: false, message: "You do not have products to create order"}
     }
     const products = createOrderDto
     const Price = products.products.map((prodeuct)=> +prodeuct.price + 0)
-    console.log(Price)
 
     const totalPrice = (): number=>{
       let price = 0
@@ -34,7 +32,6 @@ export class OrderService {
     const order = {...products, userid: user._id, userName: user.name, totalPrice: totalPrice() }
 
 
-    console.log(order);
     try{
       const newOrder = await this.orderModel.create(order);
       const userCard= await this.cardModel.findOne({userid: user._id});

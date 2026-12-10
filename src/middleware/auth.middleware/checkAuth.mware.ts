@@ -29,7 +29,6 @@ export class CheckAuthMware implements NestMiddleware {
       try {
         const result = this.jwtFunction.verifyToken(jwt);
 
-        console.log("Hello from The CheckAuthMiddleware");
 
         if (result.success && result.id && Types.ObjectId.isValid(String(result.id))) {
           const currentUser = await this.userModel.findById(result.id);

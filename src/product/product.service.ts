@@ -12,7 +12,6 @@ export class ProductService {
     constructor(@InjectModel(Product.name) private productModel: Model<ProductDocument>, ){}
 
     async addNewProduct( product: CreateProduct){
-        console.log("CreateProduct Class",CreateProduct);
         const { name, price, amount} = product;
         if(!name || !price || !amount){
             return {success: false, message: "All Fields Are Required"}
@@ -41,13 +40,11 @@ export class ProductService {
 
     async updateProduct(id: string, product: UpdateProduct){
         const {name, price, amount} = product;
-        console.log(product, id);
         if(!name && !price && !amount){
             return { success: false, message: "You Should Update At Least on Thing"}
         }
         try {
             const updateProduct = await this.productModel.findByIdAndUpdate({_id: id}, {...product}, {new: true})
-            console.log(updateProduct);
             if(updateProduct?.name){
                 return {success: true, message: "The Product Is Updated", updateProduct }
             }

@@ -32,7 +32,6 @@ export class CardController {
   @Post('/taransation/:id')
   transate(@Body() balance, @Param('id') id: string,@Req() req: Request){
     const user =req["user"];
-    console.log(typeof balance, " From the Controlleer")
 
     return this.cardService.transacte(id, user, balance);
   }

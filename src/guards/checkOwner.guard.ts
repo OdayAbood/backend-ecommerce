@@ -15,7 +15,6 @@ export class RolesGuard implements CanActivate {
       context.getClass(),
     ]);
 
-    console.log("The Require Roles For This Route OR Controller",requiredRoles);
 
     if (!requiredRoles || requiredRoles.length === 0) {
       return true;
