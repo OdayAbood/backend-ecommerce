@@ -1,10 +1,10 @@
 import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Req } from '@nestjs/common';
 import { CardService } from './card.service';
 import { CreateCardDto } from './dto/create-card.dto';
+import { TransferDto } from './dto/transfer.dto';
 import { Roles, roles } from 'src/decoraters/roles.decorater';
 import { CheckAuth } from 'src/guards/checkAuth.guard';
 import type { Request } from 'express';
-import { BADFLAGS } from 'dns';
 @Controller('card')
 @Roles(roles.admin, roles.user)
 @UseGuards(CheckAuth)
@@ -30,10 +30,10 @@ export class CardController {
   }
 
   @Post('/taransation/:id')
-  transate(@Body() balance, @Param('id') id: string,@Req() req: Request){
+  transate(@Body() body: TransferDto, @Param('id') id: string,@Req() req: Request){
     const user =req["user"];
 
-    return this.cardService.transacte(id, user, balance);
+    return this.cardService.transacte(id, user, body);
   }
 
 }
