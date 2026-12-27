@@ -1,14 +1,11 @@
 import { JwtService } from "@nestjs/jwt";
-// import { User, UserDocumnet} from "../schemas/userSchema"
 import { Injectable, UnauthorizedException } from "@nestjs/common";
-import type { Request } from "express";
 
 @Injectable()
 export class JwtFunction {
     constructor(private jwtService: JwtService) {}
 
     verifyToken(token: string) {
-        // [MARKED FIX]: Catch expired/invalid JWT errors so the app does not crash
         try {
             const data = this.jwtService.verify(token);
 
