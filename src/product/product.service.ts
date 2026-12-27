@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { errorResponse } from 'src/common/errors';
-import { Model, ObjectId } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { Product, ProductDocument } from 'src/schemas/productSchema';
 import { InjectModel } from '@nestjs/mongoose';
 import { CreateProduct } from './ProductDto/CreateProduct.Dto';
@@ -13,11 +13,12 @@ export class ProductService {
 
     async addNewProduct( product: CreateProduct){
         const { name, price, amount} = product;
-        if(!name || !price || !amount){
+        if(!name || typeof price !== 'number' || typeof amount !== 'number'){
             return {success: false, message: "All Fields Are Required"}
         }
         try{
-            const newProduct = await this.productModel.create(product);
+            // Only the three known fields are saved, whatever else the client sent.
+            const newProduct = await this.productModel.create({ name, price, amount });
             return {success: true, message: "The Product Add it ", newProduct}
         }
         catch(err){
@@ -25,8 +26,9 @@ export class ProductService {
         }
     }
     async deleteProduct(id: string ){
+        if(!Types.ObjectId.isValid(id)) return {success: false, message: "Invalid Product Id"}
         try{
-            const delProduct: CreateProduct | null = await this.productModel.findByIdAndDelete({_id: id});
+            const delProduct = await this.productModel.findByIdAndDelete(id);
             if(delProduct?.name){
                 return {success: true, message: "The Product Delete it"}
             }
@@ -39,12 +41,19 @@ export class ProductService {
     }
 
     async updateProduct(id: string, product: UpdateProduct){
-        const {name, price, amount} = product;
-        if(!name && !price && !amount){
+        if(!Types.ObjectId.isValid(id)) return {success: false, message: "Invalid Product Id"}
+
+        // Build the update by hand: a client can not change any other field of the document.
+        const { name, price, amount } = product;
+        const changes: UpdateProduct = {};
+        if(name !== undefined) changes.name = name;
+        if(price !== undefined) changes.price = price;
+        if(amount !== undefined) changes.amount = amount;
+        if(Object.keys(changes).length === 0){
             return { success: false, message: "You Should Update At Least on Thing"}
         }
         try {
-            const updateProduct = await this.productModel.findByIdAndUpdate({_id: id}, {...product}, {new: true})
+            const updateProduct = await this.productModel.findByIdAndUpdate(id, changes, {new: true})
             if(updateProduct?.name){
                 return {success: true, message: "The Product Is Updated", updateProduct }
             }
